@@ -8,6 +8,11 @@ export function createShopController(database) {
       response.json(await shops.listApprovedShops(request.query, database));
     },
 
+    // GET /api/shops/emergency?location=&category=&page=&limit=
+    async listEmergencyShops(request, response) {
+      response.json(await shops.listEmergencyShops(request.query, database));
+    },
+
     // GET /api/shops/:shopId
     async getShopDetails(request, response) {
       const data = await shops.getPublicShopDetails(request.params.shopId, database);

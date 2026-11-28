@@ -263,6 +263,9 @@ export function createShopRouter(database = pool) {
 
   // Public listing of approved shops: GET /api/shops?page=1&limit=12
   router.get("/", asyncHandler(shopController.listShops));
+  // Approved shops that offer emergency repairs:
+  // GET /api/shops/emergency?location=Toul%20Kork&category=air-conditioner&page=1&limit=12
+  router.get("/emergency", asyncHandler(shopController.listEmergencyShops));
 
   router.post("/registrations", async (request, response) => {
     let owner;
