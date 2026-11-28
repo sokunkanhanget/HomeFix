@@ -14,6 +14,7 @@ export async function findRepairRequestForViewer(requestId, viewerId, database =
             repair_requests.urgency_information, repair_requests.status,
             repair_requests.rejection_reason, repair_requests.cancellation_reason,
             repair_requests.cancellation_details, repair_requests.created_at,
+            repair_requests.scheduling_notes, repair_requests.preferences_updated_at,
             users.name AS customer_name, users.email AS customer_email, users.phone AS customer_phone,
             shop_registrations.name AS shop_name,
             CASE WHEN repair_requests.customer_id = $2 THEN 'customer' ELSE 'shop_owner' END AS viewer_access

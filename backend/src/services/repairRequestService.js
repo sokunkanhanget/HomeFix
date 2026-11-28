@@ -4,6 +4,7 @@ import {
   findRepairRequestStatusHistory,
 } from "../models/repairRequestModel.js";
 import { AppError } from "../utils/AppError.js";
+import { formatAppointmentPreference } from "./appointmentPreferences.js";
 
 // Request IDs are UUIDs for new requests; older and test requests use short
 // slugs, so any value of letters, digits, "-" and "_" up to 100 characters is
@@ -59,12 +60,15 @@ export function toRepairRequestDetails(row, photos, history) {
     serviceType: row.service_type,
     appointmentDate: row.appointment_date,
     appointmentTime: row.appointment_time,
+    schedulingNotes: row.scheduling_notes || "",
     appointment: {
       preferredDate: row.appointment_date || null,
       preferredTime: row.appointment_time || null,
       serviceType: row.service_type,
       location: row.location,
     },
+    // The customer's preference (HF-76). A request, never a confirmed booking.
+    appointmentPreference: formatAppointmentPreference(row),
     priority: row.priority,
     emergency: row.priority === "emergency",
     urgencyInformation: row.urgency_information || "",
