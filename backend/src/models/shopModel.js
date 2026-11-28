@@ -45,6 +45,70 @@ export async function findApprovedShops({ limit, offset }, database = pool) {
   return result.rows;
 }
 
+// Emergency search. Only approved shops that opted in to emergency services
+// (shop_registrations.supports_emergency) can match; both rules are in SQL.
+// locationTerms: every term must appear in the address (case-insensitive).
+// category: a category name or slug, e.g. "Air Conditioner" or "air-conditioner".
+const CATEGORY_SLUG_SQL =
+  "trim(both '-' from regexp_replace(lower(shop_registrations.category), '[^a-z0-9]+', '-', 'g'))";
+
+function escapeLike(term) {
+  return term.replace(/[\\%_]/g, (character) => `\\${character}`);
+}
+
+function emergencyShopFilter({ locationTerms = [], category = null }) {
+  const conditions = [
+    "shop_registrations.status = 'approved'",
+    "shop_registrations.supports_emergency = TRUE",
+  ];
+  const values = [];
+  for (const term of locationTerms) {
+    values.push(`%${escapeLike(term)}%`);
+    conditions.push(`shop_registrations.address ILIKE $${values.length}`);
+  }
+  if (category) {
+    values.push(category.toLowerCase());
+    const placeholder = `$${values.length}`;
+    conditions.push(
+      `(lower(btrim(shop_registrations.category)) = ${placeholder}
+        OR service_categories.slug = ${placeholder}
+        OR ${CATEGORY_SLUG_SQL} = ${placeholder})`,
+    );
+  }
+  return { where: conditions.join(" AND "), values };
+}
+
+export async function countEmergencyShops(filters, database = pool) {
+  const { where, values } = emergencyShopFilter(filters);
+  const result = await database.query(
+    `SELECT COUNT(*)::int AS total
+     FROM shop_registrations
+     LEFT JOIN service_categories ON service_categories.name = shop_registrations.category
+     WHERE ${where}`,
+    values,
+  );
+  return result.rows[0]?.total ?? 0;
+}
+
+export async function findEmergencyShops(filters, { limit, offset }, database = pool) {
+  const { where, values } = emergencyShopFilter(filters);
+  const result = await database.query(
+    `SELECT shop_registrations.id, shop_registrations.name, shop_registrations.category,
+            service_categories.slug AS category_slug,
+            shop_registrations.address, shop_registrations.description,
+            shop_registrations.phone, shop_registrations.email,
+            shop_registrations.operating_hours, shop_registrations.service_type,
+            shop_registrations.supports_emergency
+     FROM shop_registrations
+     LEFT JOIN service_categories ON service_categories.name = shop_registrations.category
+     WHERE ${where}
+     ORDER BY lower(shop_registrations.name), shop_registrations.id
+     LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+    [...values, limit, offset],
+  );
+  return result.rows;
+}
+
 export async function initializeShopSchema(database = pool) {
   const client = await database.connect();
   try {

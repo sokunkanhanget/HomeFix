@@ -14,6 +14,18 @@ const emergencyTypes = [
   { title: "Fridge stopped cooling", detail: "Explain the urgency of a cooling failure.", icon: "fridge" },
 ];
 
+// GET /api/shops/emergency: approved, emergency-enabled shops, optionally
+// filtered by location and category on the server.
+async function fetchEmergencyShops({ location = "", category = "" } = {}, signal) {
+  const params = new URLSearchParams({ limit: "100" });
+  if (location) params.set("location", location);
+  if (category) params.set("category", category);
+  const response = await fetch(`/api/shops/emergency?${params}`, { signal });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.message || "Could not load emergency repair shops.");
+  return { ...result, data: Array.isArray(result.data) ? result.data : [] };
+}
+
 export default function EmergencyServicePage() {
   const navigate = useNavigate();
   const [submitted, setSubmitted] = useState(false);
@@ -24,23 +36,39 @@ export default function EmergencyServicePage() {
   const [shopId, setShopId] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const emergencyShops = approvedShops.filter((shop) => shop.supportsEmergency === true);
+  // The server returns only approved shops that offer emergency services.
+  const emergencyShops = approvedShops;
   const eligibleShops = emergencyShops.filter((shop) => shop.category === category);
   const selectedShop = eligibleShops.find((shop) => shop.id === shopId);
+  const [locationQuery, setLocationQuery] = useState("");
+  const [search, setSearch] = useState({ shops: null, message: "", error: "", loading: false });
+  const listedShops = search.shops ?? emergencyShops;
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/shops?limit=100", { signal: controller.signal })
-      .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.message || "Could not load approved repair shops.");
-        setApprovedShops(Array.isArray(result.data) ? result.data : []);
-      })
+    fetchEmergencyShops({}, controller.signal)
+      .then((result) => setApprovedShops(result.data))
       .catch((requestError) => {
         if (requestError.name !== "AbortError") setError(requestError.message || "Could not load approved repair shops.");
       });
     return () => controller.abort();
   }, []);
+
+  async function searchByLocation(event) {
+    event.preventDefault();
+    const location = locationQuery.trim();
+    if (!location) {
+      setSearch({ shops: null, message: "", error: "", loading: false });
+      return;
+    }
+    setSearch((current) => ({ ...current, error: "", loading: true }));
+    try {
+      const result = await fetchEmergencyShops({ location });
+      setSearch({ shops: result.data, message: result.message || "", error: "", loading: false });
+    } catch (requestError) {
+      setSearch({ shops: null, message: "", error: requestError.message || "Could not search repair shops.", loading: false });
+    }
+  }
 
   useEffect(() => {
     if (eligibleShops.some((shop) => shop.id === shopId)) return;
@@ -272,9 +300,19 @@ export default function EmergencyServicePage() {
                 See all shops
               </a>
             </div>
-            {!emergencyShops.length && <p role="status" className="text-sm text-slate-500">No approved shops currently offer emergency services. Please check again later or submit a regular repair request.</p>}
+            <form role="search" className="mb-6 flex max-w-[560px] gap-2" onSubmit={searchByLocation}>
+              <label className="relative flex-1">
+                <span className="sr-only">Search emergency shops by location</span>
+                <Icon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#315b82]" name="pin" size={14} />
+                <input value={locationQuery} onChange={(event) => setLocationQuery(event.target.value)} maxLength={120} className="h-10 w-full rounded-lg border-2 border-[#d6dfea] bg-white pl-9 pr-3 text-[12px] outline-none placeholder:text-[#8795a5] focus:border-[#315b82]" placeholder="Search by area, e.g. Toul Kork" />
+              </label>
+              <button disabled={search.loading} className="min-h-10 rounded-lg bg-[#315b82] px-4 text-[12px] font-semibold text-white hover:bg-[#244b70] disabled:opacity-60" type="submit">{search.loading ? "Searching…" : "Search"}</button>
+              {search.shops && <button type="button" onClick={() => { setLocationQuery(""); setSearch({ shops: null, message: "", error: "", loading: false }); }} className="min-h-10 rounded-lg border-2 border-[#d6dfea] px-3 text-[12px] font-semibold text-[#315b82]">Clear</button>}
+            </form>
+            {search.error && <p role="alert" className="mb-4 text-sm font-semibold text-[#a62b31]">{search.error}</p>}
+            {!listedShops.length && <p role="status" className="text-sm text-slate-500">{search.message || "No approved shops currently offer emergency services. Please check again later or submit a regular repair request."}</p>}
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {emergencyShops.map((shop) => (
+              {listedShops.map((shop) => (
                 <ShopCard
                   key={shop.id}
                   shop={shop}

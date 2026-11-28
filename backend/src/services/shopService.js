@@ -1,5 +1,7 @@
 import { pool } from "../config/database.js";
-import { countApprovedShops, findApprovedShops } from "../models/shopModel.js";
+import {
+  countApprovedShops, countEmergencyShops, findApprovedShops, findEmergencyShops,
+} from "../models/shopModel.js";
 import { AppError } from "../utils/AppError.js";
 
 // Public repair shop listing: validation, pagination and the response shape.
@@ -54,6 +56,59 @@ export function toPublicShop(row) {
     // Main category, kept for pages that filter shops by a single category.
     category,
     categories: category ? [{ slug: row.category_slug || slugify(category), name: category }] : [],
+  };
+}
+
+export const MAX_FILTER_LENGTH = 120;
+export const MAX_LOCATION_TERMS = 8;
+export const NO_EMERGENCY_SHOPS_MESSAGE =
+  "No approved repair shops offering emergency services match your search. Try a different location or category, or submit a regular repair request.";
+
+function readText(query, name, errors) {
+  const raw = query[name];
+  if (raw === undefined) return "";
+  if (typeof raw !== "string") {
+    errors[name] = `Provide ${name} only once.`;
+    return "";
+  }
+  const value = raw.trim().replace(/\s+/g, " ");
+  if (value.length > MAX_FILTER_LENGTH) {
+    errors[name] = `${name[0].toUpperCase()}${name.slice(1)} must be ${MAX_FILTER_LENGTH} characters or fewer.`;
+  }
+  return value;
+}
+
+// ?location=Toul Kork&category=air-conditioner. Both are optional; empty values
+// mean "no filter". Location words are matched separately, so "Toul Kork
+// Phnom Penh" finds "Street 516, Toul Kork, Phnom Penh".
+export function parseEmergencyFilters(query = {}) {
+  const errors = {};
+  const location = readText(query, "location", errors);
+  const category = readText(query, "category", errors);
+  const locationTerms = location.split(/[\s,]+/).filter(Boolean);
+  if (!errors.location && locationTerms.length > MAX_LOCATION_TERMS) {
+    errors.location = `Use ${MAX_LOCATION_TERMS} words or fewer for the location.`;
+  }
+  let pagination = null;
+  try {
+    pagination = parsePagination(query);
+  } catch (error) {
+    Object.assign(errors, error.errors);
+  }
+  if (Object.keys(errors).length) throw AppError.badRequest("Validation failed.", errors);
+  return { location: location || null, locationTerms, category: category || null, ...pagination };
+}
+
+export async function listEmergencyShops(query, database = pool) {
+  const { location, locationTerms, category, page, limit, offset } = parseEmergencyFilters(query);
+  const filters = { locationTerms, category };
+  const total = await countEmergencyShops(filters, database);
+  const rows = total > offset ? await findEmergencyShops(filters, { limit, offset }, database) : [];
+  return {
+    data: rows.map(toPublicShop),
+    filters: { location, category },
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    ...(total === 0 ? { message: NO_EMERGENCY_SHOPS_MESSAGE } : {}),
   };
 }
 

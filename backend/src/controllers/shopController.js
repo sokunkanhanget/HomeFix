@@ -6,5 +6,8 @@ export function createShopController(database) {
     async listShops(request, response) {
       response.json(await shops.listApprovedShops(request.query, database));
     },
+    async listEmergencyShops(request, response) {
+      response.json(await shops.listEmergencyShops(request.query, database));
+    },
   };
 }
