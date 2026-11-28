@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import Logo from "../components/Logo.jsx";
+import AdminHeader from "../components/AdminHeader.jsx";
 import Icon from "../components/Icon.jsx";
 import { activityActions, activityLabel, fetchActivityLogs } from "../data/activityLogApi.js";
 
@@ -63,11 +63,11 @@ export default function AdminActivityLogPage() {
   const selectClass = "rounded-lg border-2 border-[#d6dfea] bg-white px-3 py-2 text-sm outline-none focus:border-[#315b82]";
 
   return <div className="min-h-screen bg-[#f0f4f9] text-[#102847]">
-    <header className="border-b border-[#d6dfea] bg-white px-[18px] py-4"><div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-4"><Logo/><span className="rounded-full bg-[#e8edf5] px-3 py-1.5 text-xs font-bold text-[#315b82]">Admin</span></div><nav className="flex flex-wrap items-center gap-4 text-sm font-semibold"><Link to="/admin/shops" className="text-[#53677f] hover:text-[#102847]">Shop registrations</Link><Link to="/admin/activity" aria-current="page" className="text-[#102847]">Activity log</Link><Link to="/" className="text-[#53677f] hover:text-[#102847]">Customer site</Link></nav></div></header>
+    <AdminHeader />
     <main className="mx-auto max-w-[1200px] px-[18px] py-8 md:py-10">
       <p className="m-0 text-xs font-bold tracking-[.12em] text-[#315b82]">PLATFORM MANAGEMENT</p>
       <h1 className="mb-0 mt-2 text-3xl font-bold">Activity log</h1>
-      <p className="mb-0 mt-2 text-sm text-slate-600">A read-only record of registrations, shop reviews, bookings and emergency requests, newest first.</p>
+      <p className="mb-0 mt-2 text-sm text-slate-600">A read-only record of registrations, shop reviews, account changes, bookings and emergency requests, newest first.</p>
 
       <section className="mt-6 flex flex-wrap items-end gap-3 rounded-2xl border border-[#d6dfea] bg-white p-4">
         <label className="grid gap-1 text-xs font-semibold text-slate-600">Action

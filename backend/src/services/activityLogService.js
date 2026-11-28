@@ -7,6 +7,8 @@ import { parsePagination } from "./shopService.js";
 // calling recordActivity so the names stay consistent and filterable.
 export const ACTIVITY = Object.freeze({
   USER_REGISTERED: "user.registered",
+  USER_ACTIVATED: "user.activated",
+  USER_DEACTIVATED: "user.deactivated",
   SHOP_REGISTRATION_SUBMITTED: "shop.registration_submitted",
   SHOP_REGISTRATION_APPROVED: "shop.registration_approved",
   SHOP_REGISTRATION_REJECTED: "shop.registration_rejected",
@@ -45,7 +47,7 @@ export async function recordActivity(database, { actor, action, entityType, enti
   }
 }
 
-function toEntry(row) {
+export function toActivityEntry(row) {
   return {
     id: String(row.id),
     action: row.action,
@@ -108,7 +110,7 @@ export async function listActivityLogs(query, database = pool) {
   const total = await countActivities(filters, database);
   const rows = total > offset ? await findActivities(filters, { limit, offset }, database) : [];
   return {
-    data: rows.map(toEntry),
+    data: rows.map(toActivityEntry),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   };
 }

@@ -9,6 +9,7 @@ import { verifyAuthToken } from "../utils/authToken.js";
 import { pool } from "../config/database.js";
 import { createRepairRequestDetailsController } from "../controllers/repairRequestController.js";
 import { ACTIVITY, ENTITY, recordActivity } from "../services/activityLogService.js";
+import { PUBLIC_SHOP_CONDITION } from "../models/shopModel.js";
 
 const SESSION_COOKIE = "homefix_session";
 const MAX_PHOTOS = 5;
@@ -18,6 +19,8 @@ const STORAGE_DIRECTORY = process.env.HOMEFIX_UPLOAD_DIR
 
 export async function initializeRepairRequestSchema(database = pool) {
   await database.query(`
+    -- Mirrors migration 004 (account deactivation) for tests that build their own schema.
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
     CREATE TABLE IF NOT EXISTS repair_requests (
       id TEXT PRIMARY KEY,
       customer_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -564,10 +567,11 @@ export function createRepairRequestsRouter(database = pool, storageDirectory = S
       try {
         const result = await withTransaction(database, async (client) => {
           const shopResult = await client.query(
+            // Only shops customers can see: approved, with an active owner account.
             `SELECT id, name, category, address, supports_emergency
              FROM shop_registrations
-             WHERE id::text = $1 AND status = 'approved'
-             FOR SHARE`,
+             WHERE id::text = $1 AND ${PUBLIC_SHOP_CONDITION}
+             FOR SHARE OF shop_registrations`,
             [shopId],
           );
           const shop = shopResult.rows[0];

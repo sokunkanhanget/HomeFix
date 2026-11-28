@@ -26,6 +26,10 @@ function toRegistration(row) {
     status: row.status,
     submittedAt: row.submitted_at ? new Date(row.submitted_at).toISOString() : null,
     reviewedAt: row.reviewed_at ? new Date(row.reviewed_at).toISOString() : null,
+    reviewedBy: row.reviewer_id == null ? null : { id: String(row.reviewer_id), name: row.reviewer_name },
+    rejectionReason: row.rejection_reason || null,
+    // Only approved registrations appear in the public shop listing.
+    publiclyListed: row.status === "approved",
     owner: { id: String(row.owner_id), name: row.owner_name, email: row.owner_email },
   };
 }
@@ -47,10 +51,13 @@ export async function decideShopRegistration(shopId, body, admin, database = poo
   if (!(decision in DECISIONS)) {
     throw AppError.badRequest("Validation failed.", { status: "Status must be approved or rejected." });
   }
+  if (body?.reason !== undefined && body.reason !== null && typeof body.reason !== "string") {
+    throw AppError.badRequest("Validation failed.", { reason: "Reason must be text." });
+  }
   const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
   if (reason.length > 500) throw AppError.badRequest("Validation failed.", { reason: "Reason must be 500 characters or fewer." });
 
-  const result = await reviewShopRegistration(shopId, decision, database);
+  const result = await reviewShopRegistration(shopId, decision, { reason, reviewerId: admin?.id ?? null }, database);
   if (!result) throw AppError.notFound("Shop registration not found.");
   if (result.conflict) {
     throw AppError.conflict(`This registration was already ${result.conflict}.`);
@@ -68,5 +75,7 @@ export async function decideShopRegistration(shopId, body, admin, database = poo
     name: result.name,
     status: result.status,
     reviewedAt: new Date(result.reviewed_at).toISOString(),
+    rejectionReason: result.rejection_reason || null,
+    publiclyListed: result.status === "approved",
   };
 }

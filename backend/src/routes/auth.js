@@ -86,8 +86,12 @@ async function createSession(database, userId, role, response, rememberMe = fals
   const expiresAt = new Date(Date.now() + maxAge);
 
   await database.query("DELETE FROM user_sessions WHERE expires_at <= NOW()");
+  // Only an active account gets a session. FOR SHARE waits for an
+  // administrator who is deactivating this user at the same moment, so a login
+  // can never leave a session behind for a deactivated account.
   await database.query(
-    "INSERT INTO user_sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)",
+    `INSERT INTO user_sessions (token_hash, user_id, expires_at)
+     SELECT $1, users.id, $3 FROM users WHERE users.id = $2 AND users.is_active FOR SHARE`,
     [hashSessionToken(token), userId, expiresAt],
   );
 
@@ -164,13 +168,21 @@ export function createAuthRouter(database = pool) {
 
     try {
       const result = await database.query(
-        "SELECT id, name, email, phone, role, password_hash FROM users WHERE email = $1",
+        "SELECT id, name, email, phone, role, password_hash, is_active FROM users WHERE email = $1",
         [email],
       );
       const user = result.rows[0];
       if (!user || !(await verifyPassword(password, user.password_hash))) {
         return response.status(401).json({ message: "Email or password is incorrect." });
       }
+      // Checked after the password, so this never reveals which emails exist.
+      if (user.is_active === false) {
+        return response.status(403).json({
+          message: "This account has been deactivated. Please contact HomeFix support.",
+          code: "ACCOUNT_DEACTIVATED",
+        });
+      }
+      delete user.is_active;
 
       const token = await createSession(database, user.id, user.role, response, rememberMe);
       delete user.password_hash;

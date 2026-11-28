@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 function encode(value) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -26,6 +26,9 @@ export function issueAuthToken(user, secret, expiresInSeconds, now = Date.now())
     role: user.role,
     iat: issuedAt,
     exp: issuedAt + expiresInSeconds,
+    // Unique per token, so two logins by the same user in the same second get
+    // different tokens (the session table's key is the token's hash).
+    jti: randomUUID(),
   });
   const input = `${header}.${payload}`;
   return `${input}.${sign(input, secret).toString("base64url")}`;

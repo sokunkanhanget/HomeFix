@@ -22,6 +22,11 @@ export function createAdminRouter(database = pool) {
     return next(new AppError(405, "Activity logs are read-only and cannot be modified.", { code: "METHOD_NOT_ALLOWED" }));
   });
 
+  // User management: list/search, details, activate or deactivate.
+  router.get("/users", asyncHandler(admin.listUsers));
+  router.get("/users/:userId", asyncHandler(admin.getUser));
+  router.patch("/users/:userId/status", asyncHandler(admin.changeUserStatus));
+
   router.get("/shop-registrations", asyncHandler(admin.listShopRegistrations));
   router.patch("/shop-registrations/:shopId", asyncHandler(admin.reviewShopRegistration));
 

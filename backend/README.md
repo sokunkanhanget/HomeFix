@@ -143,6 +143,8 @@ They are applied in number order, and each applied file is recorded in the
 | --- | --- |
 | `001_homefix_core.sql` | Core schema from the database design: `users`, `customers`, `user_sessions`, `repair_shops`, `service_categories`, `shop_services`, `bookings`, `booking_status_history`, `booking_photos`, `reviews`. |
 | `002_application_tables.sql` | Tables the current API uses: `user_profile_photos`, `shops`, `shop_categories`, `shop_registrations`, `repair_requests`, `repair_request_photos`, `repair_request_status_history`. It also seeds the 12 service categories and allows the `owner` role. |
+| `003_activity_logs.sql` | The append-only `activity_logs` table (see "Activity logs"). |
+| `004_admin_management.sql` | `users.is_active` and `deactivated_at` (account deactivation), and `shop_registrations.rejection_reason` and `reviewed_by` (see "Administrator APIs"). |
 
 ### Changing the schema
 
@@ -278,6 +280,7 @@ migration `003_activity_logs.sql`:
 | Action | Recorded when | Actor |
 | --- | --- | --- |
 | `user.registered` | `POST /api/auth/register` | the new user |
+| `user.deactivated` / `user.activated` | `PATCH /api/admin/users/:id/status` | administrator |
 | `shop.registration_submitted` | `POST /api/shops/registrations` | shop owner |
 | `shop.registration_approved` / `shop.registration_rejected` | `PATCH /api/admin/shop-registrations/:id` | administrator |
 | `shop.emergency_service_updated` | `PATCH /api/shops/owner/emergency-service` | shop owner |
@@ -336,15 +339,82 @@ The website page is `/admin/activity`.
 - `actor_user_id` is not a foreign key, so deleting a user never rewrites the
   history.
 
+## Administrator APIs
+
+Everything under `/api/admin` needs a login session with the `admin` role:
+`401` when not logged in, `403` for customers and shop owners. Lists use the
+same `page` and `limit` as the shop listing (default `12`, maximum `100`), and
+invalid query values return `400` with `"code": "VALIDATION_ERROR"`. Every
+change an administrator makes is recorded in the activity log, with the
+administrator as the actor.
+
+### User management
+
+| Request | What it does |
+| --- | --- |
+| `GET /api/admin/users` | Lists registered users, newest first. Filters: `search` (name, email or phone, ignoring case), `role` (`customer`, `owner`, `shop_owner`, `admin`) and `status` (`active` or `inactive`). |
+| `GET /api/admin/users/:id` | One user's details: account fields, status, number of signed-in sessions, number of repair requests, their shop registration (if any) and their 10 most recent activity log entries. `404` if the user doesn't exist. |
+| `PATCH /api/admin/users/:id/status` | Body `{ "active": false, "reason": "optional, up to 500 characters" }` deactivates the account. `{ "active": true }` activates it again. |
+
+Passwords and session tokens are never returned. Each user looks like:
+
+```json
+{ "id": "12", "name": "Sok Dara", "email": "dara@example.com", "phone": "012345678",
+  "role": "customer", "status": "active", "isActive": true,
+  "createdAt": "2026-11-20T08:00:00.000Z", "updatedAt": "2026-11-20T08:00:00.000Z", "deactivatedAt": null }
+```
+
+What deactivating an account does:
+
+- All of the user's sessions are deleted in the same transaction, so they are
+  logged out everywhere at once.
+- Logging in returns `403` with `"code": "ACCOUNT_DEACTIVATED"` and the message
+  "This account has been deactivated. Please contact HomeFix support." A wrong
+  password still returns the usual `401`, so the status of an account is never
+  revealed to someone who doesn't know its password.
+- If the user owns a shop, the shop is hidden from customers while the account
+  is deactivated: it disappears from `GET /api/shops`, `GET /api/shops/:id`
+  returns `404`, and new repair requests to it are refused. The registration
+  itself stays approved, and existing requests are kept.
+- Nothing is deleted. Activating the account again lets the user log in with
+  their old password and makes their shop visible again.
+- An administrator cannot deactivate their own account (`409`), so the last
+  administrator can never be locked out. Deactivating an account that is
+  already deactivated, or activating an active one, also returns `409`.
+- `user.deactivated` / `user.activated` is recorded in the activity log, with
+  the reason and the number of sessions that were ended.
+
 ### Shop registration review
 
-- `GET /api/admin/shop-registrations?status=pending&page=1&limit=12` lists
-  registrations, including the owner's details.
+- `GET /api/admin/shop-registrations?status=pending` lists the registrations
+  waiting for review, with the owner's account details. Use `status=approved` or
+  `status=rejected` for the others, or leave `status` out for all of them.
 - `PATCH /api/admin/shop-registrations/:id` with
-  `{ "status": "approved" | "rejected", "reason": "optional" }` reviews a pending
-  registration. A registration that was already reviewed returns `409`.
+  `{ "status": "approved" }` or
+  `{ "status": "rejected", "reason": "optional, up to 500 characters" }`
+  reviews a pending registration. A registration that was already reviewed
+  returns `409`.
 
-Both are for administrators only.
+The rejection reason is saved on the registration (`rejectionReason`), along
+with who reviewed it (`reviewedBy`) and when (`reviewedAt`). Each registration
+also has `publiclyListed`, which is `true` only for approved shops.
+
+**Approved shops become visible to customers straight away** in
+`GET /api/shops`, `GET /api/shops/:id` and the website's shop directory.
+Pending and rejected shops never appear there: the public queries only select
+`status = 'approved'` shops whose owner account is active
+(`PUBLIC_SHOP_CONDITION` in `src/models/shopModel.js`).
+
+### Admin pages on the website
+
+- `/admin/shops`: review shop registrations, with an optional rejection reason.
+- `/admin/users`: search and filter users, view details and activate or
+  deactivate accounts.
+- `/admin/activity`: the activity log.
+
+Tests: `node --test src/routes/adminManagement.test.js`. They run against the
+real migrations in an in-memory PostgreSQL (PGlite), so no database or `.env`
+is needed.
 
 ### Creating an administrator
 

@@ -78,6 +78,8 @@ export async function initializeShopSchema(database = pool) {
       reviewed_at TIMESTAMPTZ
     );
     ALTER TABLE shop_registrations ADD COLUMN IF NOT EXISTS supports_emergency BOOLEAN NOT NULL DEFAULT FALSE;
+    -- Mirrors migration 004 (account deactivation) for tests that build their own schema.
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
   `);
 }
 

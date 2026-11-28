@@ -153,7 +153,9 @@ test("shop name and address are required and pending registrations are not publi
 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { data: [], pagination: { page: 1, limit: 12, total: 0, totalPages: 0 } });
-  assert.match(harness.queries.find(({ sql }) => sql.includes("FROM shop_registrations")).sql, /WHERE status = 'approved'/);
+  const listingSql = harness.queries.find(({ sql }) => sql.includes("FROM shop_registrations")).sql;
+  assert.match(listingSql, /WHERE shop_registrations\.status = 'approved'/);
+  assert.match(listingSql, /shop_owner\.is_active/, "shops of deactivated owners are hidden");
 
   harness.registrations[0].status = "approved";
   const approvedResponse = await harness.publicShops();

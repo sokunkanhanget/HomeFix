@@ -2,6 +2,8 @@
 
 export const activityActions = [
   ["user.registered", "User registered"],
+  ["user.deactivated", "User deactivated"],
+  ["user.activated", "User activated"],
   ["shop.registration_submitted", "Shop registration submitted"],
   ["shop.registration_approved", "Shop registration approved"],
   ["shop.registration_rejected", "Shop registration rejected"],

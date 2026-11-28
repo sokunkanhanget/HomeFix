@@ -16,11 +16,17 @@ export const serviceCategories = [
   ["security-systems", "Security Systems"],
 ];
 
-// Public listing: only registrations an administrator approved. Pending and
-// rejected registrations are filtered here, in SQL, so no caller can list them.
+// Public listing: only registrations an administrator approved, whose owner's
+// account is active. Pending and rejected registrations, and shops of
+// deactivated owners, are filtered here, in SQL, so no caller can list them.
+// Reactivating the owner makes the shop public again.
+export const PUBLIC_SHOP_CONDITION = `shop_registrations.status = 'approved'
+  AND EXISTS (SELECT 1 FROM users AS shop_owner
+              WHERE shop_owner.id = shop_registrations.owner_id AND shop_owner.is_active)`;
+
 export async function countApprovedShops(database = pool) {
   const result = await database.query(
-    "SELECT COUNT(*)::int AS total FROM shop_registrations WHERE status = 'approved'",
+    `SELECT COUNT(*)::int AS total FROM shop_registrations WHERE ${PUBLIC_SHOP_CONDITION}`,
   );
   return result.rows[0]?.total ?? 0;
 }
@@ -37,7 +43,7 @@ export async function findApprovedShops({ limit, offset }, database = pool) {
             shop_registrations.supports_emergency
      FROM shop_registrations
      LEFT JOIN service_categories ON service_categories.name = shop_registrations.category
-     WHERE shop_registrations.status = 'approved'
+     WHERE ${PUBLIC_SHOP_CONDITION}
      ORDER BY shop_registrations.submitted_at DESC, shop_registrations.id DESC
      LIMIT $1 OFFSET $2`,
     [limit, offset],
@@ -58,7 +64,7 @@ export async function findApprovedShopById(shopId, database = pool) {
             shop_registrations.submitted_at, shop_registrations.reviewed_at
      FROM shop_registrations
      LEFT JOIN service_categories ON service_categories.name = shop_registrations.category
-     WHERE shop_registrations.id = $1 AND shop_registrations.status = 'approved'`,
+     WHERE shop_registrations.id = $1 AND ${PUBLIC_SHOP_CONDITION}`,
     [shopId],
   );
   return result.rows[0] || null;
@@ -73,9 +79,12 @@ export async function findShopRegistrationsForReview({ status, limit, offset }, 
             shop_registrations.email, shop_registrations.operating_hours, shop_registrations.service_type,
             shop_registrations.supports_emergency, shop_registrations.status,
             shop_registrations.submitted_at, shop_registrations.reviewed_at,
+            shop_registrations.rejection_reason,
+            reviewer.id AS reviewer_id, reviewer.name AS reviewer_name,
             users.id AS owner_id, users.name AS owner_name, users.email AS owner_email
      FROM shop_registrations
      JOIN users ON users.id = shop_registrations.owner_id
+     LEFT JOIN users AS reviewer ON reviewer.id = shop_registrations.reviewed_by
      WHERE ($1::text IS NULL OR shop_registrations.status = $1)
      ORDER BY shop_registrations.submitted_at DESC, shop_registrations.id DESC
      LIMIT $2 OFFSET $3`,
@@ -95,12 +104,15 @@ export async function countShopRegistrationsForReview({ status }, database = poo
 // Approves or rejects a pending registration. Returns null when the
 // registration does not exist, or { conflict: currentStatus } when it was
 // already reviewed (so two admins cannot both review it).
-export async function reviewShopRegistration(shopId, decision, database = pool) {
+// The rejection reason is stored only for rejections.
+export async function reviewShopRegistration(shopId, decision, { reason = null, reviewerId = null } = {}, database = pool) {
   const result = await database.query(
-    `UPDATE shop_registrations SET status = $2, reviewed_at = NOW()
+    `UPDATE shop_registrations
+     SET status = $2, reviewed_at = NOW(), reviewed_by = $4::bigint,
+         rejection_reason = CASE WHEN $2 = 'rejected' THEN $3::text ELSE NULL END
      WHERE id = $1 AND status = 'pending'
-     RETURNING id, name, owner_id, status, reviewed_at`,
-    [shopId, decision],
+     RETURNING id, name, owner_id, status, reviewed_at, rejection_reason`,
+    [shopId, decision, reason || null, reviewerId],
   );
   if (result.rows[0]) return result.rows[0];
   const existing = await database.query("SELECT status FROM shop_registrations WHERE id = $1", [shopId]);
