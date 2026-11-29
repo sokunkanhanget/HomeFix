@@ -25,10 +25,9 @@ export default function ShopDetailsDialog({ shop, onClose }) {
         <span className="mb-3 grid size-[42px] place-items-center rounded-[10px] bg-[#e6eef7] text-[#345b7e]"><Icon name="store" size={24} /></span>
         <span className="flex items-center gap-1 text-[13px] font-bold text-[#258a62]"><Icon name="shieldCheck" size={12} /> Verified shop</span>
         <h2 className="mb-2 mt-2.5 text-[23px] font-bold text-navy" id="dialog-title">{shop.name}</h2>
-        <div className="flex items-center gap-1 text-sm text-[#687a8e]">
-          <Icon name="star" size={14} className="fill-[#efa83d] text-[#efa83d]" />
-          {shop.rating} · {shop.reviews} reviews
-        </div>
+        <p className="m-0 text-sm text-[#687a8e]">
+          {shop.reviews > 0 ? `${shop.rating} · ${shop.reviews} reviews` : "No reviews yet"}
+        </p>
         <p className="my-[17px] text-sm leading-[1.65] text-[#697b8e]">{shop.description}</p>
         <p className="text-sm text-[#435a72]">Supported services: {(shop.services ?? [shop.category]).join(", ") || "None selected"}</p>
         {shop.services?.length > 0 && <a className="mt-4 inline-block text-sm font-semibold text-blue underline" href={`/request-repair?shop=${shop.id}`}>Request a repair</a>}

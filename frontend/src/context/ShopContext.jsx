@@ -27,22 +27,29 @@ export function ShopProvider({ children }) {
   const [profiles, setProfiles] = useState(readProfiles);
   const [registrations, setRegistrations] = useState(readRegistrations);
   const [serverShops, setServerShops] = useState([]);
+  const [serverShopsLoading, setServerShopsLoading] = useState(true);
+  const [serverShopsError, setServerShopsError] = useState("");
   const [ownerShopId, setOwnerShopId] = useState("cooltech");
   const selectedShop = directory.find((shop) => shop.id === ownerShopId) || directory[0];
   const profile = profiles[publicShopId[selectedShop.id]] || {};
   const ownerShop = { ...profile, ...selectedShop, id: selectedShop.id, name: profile.name, location: profile.location, phone: profile.phone, description: profile.description, profile: profile.profile, email: profile.email };
   const refreshPublicShops = useCallback(async () => {
-    return fetch("/api/shops?limit=100")
-      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Shop directory unavailable")))
-      .then((body) => {
-        // The API returns a plain array; older versions wrapped it in { data }.
-        const data = Array.isArray(body) ? body : body?.data;
-        if (!Array.isArray(data)) return;
-        setServerShops(data.map(toShopView));
-      })
-      .catch(() => setServerShops([]));
+    setServerShopsLoading(true);
+    setServerShopsError("");
+    try {
+      const response = await fetch("/api/shops?limit=100");
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.message || "Shop directory unavailable.");
+      const data = Array.isArray(body) ? body : body?.data;
+      if (!Array.isArray(data)) throw new Error("The shop directory returned an invalid response.");
+      setServerShops(data.map(toShopView));
+    } catch (error) {
+      setServerShops([]);
+      setServerShopsError(error.message || "Shop directory unavailable.");
+    } finally {
+      setServerShopsLoading(false);
+    }
   }, []);
-  useEffect(() => { refreshPublicShops(); }, [refreshPublicShops]);
 
   useEffect(() => {
     function sync(event) {
@@ -98,6 +105,20 @@ export function ShopProvider({ children }) {
     ...serverShops,
     ...registrations.filter((registration) => registration.status === "approved"),
   ];
-  return <ShopContext.Provider value={{ directory, publicShops, registrations, submitShopRegistration, reviewShopRegistration, saveServices, saveShopProfile, ownerShop, setOwnerShopId, refreshPublicShops }}>{children}</ShopContext.Provider>;
+  return <ShopContext.Provider value={{
+    directory,
+    publicShops,
+    serverShops,
+    serverShopsLoading,
+    serverShopsError,
+    registrations,
+    submitShopRegistration,
+    reviewShopRegistration,
+    saveServices,
+    saveShopProfile,
+    ownerShop,
+    setOwnerShopId,
+    refreshPublicShops,
+  }}>{children}</ShopContext.Provider>;
 }
 export const useShops = () => useContext(ShopContext);

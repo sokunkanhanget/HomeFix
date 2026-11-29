@@ -61,8 +61,7 @@ export default function AdminShopRegistrationsPage() {
   return <div className="min-h-screen bg-[#f0f4f9] text-[#102847]">
     <AdminHeader />
     <main className="mx-auto max-w-[1200px] px-[18px] py-8 md:py-10">
-      <p className="m-0 text-xs font-bold tracking-[.12em] text-[#315b82]">PLATFORM MANAGEMENT</p>
-      <h1 className="mb-0 mt-2 text-3xl font-bold">Shop registrations</h1>
+      <h1 className="mb-0 text-3xl font-bold">Shop registrations</h1>
       <p className="mb-0 mt-2 text-sm text-slate-600">Review submitted shop details and decide whether each business can appear in the customer directory.</p>
       {state.error?.status === 401 || state.error?.status === 403
         ? <section className="mt-6 rounded-2xl border border-[#d6dfea] bg-white"><AdminAccessMessage status={state.error.status} message={state.error.message} /></section>

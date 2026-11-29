@@ -71,6 +71,50 @@ async function createHarness() {
   };
 }
 
+async function createRegistrationHarness() {
+  const queries = [];
+  const database = {
+    async query(sql, values = []) {
+      queries.push({ sql, values });
+      if (sql.startsWith("INSERT INTO users")) {
+        return {
+          rows: [{
+            id: "8",
+            name: values[0],
+            email: values[1],
+            phone: values[2],
+            role: values[4],
+          }],
+        };
+      }
+      if (sql.startsWith("DELETE FROM user_sessions") ||
+          sql.startsWith("INSERT INTO user_sessions") ||
+          sql.startsWith("INSERT INTO activity_logs")) {
+        return { rows: [] };
+      }
+      throw new Error(`Unexpected query: ${sql}`);
+    },
+  };
+  const app = express();
+  app.use(express.json());
+  app.use("/api/auth", createAuthRouter(database));
+  const server = app.listen(0);
+  await new Promise((resolve) => server.once("listening", resolve));
+  const address = server.address();
+
+  return {
+    queries,
+    close: () => new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    }),
+    register: (body) => fetch(`http://127.0.0.1:${address.port}/api/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  };
+}
+
 test("login returns a signed token and user data without password credentials", async (t) => {
   const harness = await createHarness();
   t.after(() => harness.close());
@@ -108,4 +152,46 @@ test("login rejects an incorrect password without creating a session", async (t)
   assert.equal(response.status, 401);
   assert.deepEqual(body, { message: "Email or password is incorrect." });
   assert.equal(harness.queries.some(({ sql }) => sql.startsWith("INSERT INTO user_sessions")), false);
+});
+
+test("registration creates a shop-owner account and owner session when requested", async (t) => {
+  const harness = await createRegistrationHarness();
+  t.after(() => harness.close());
+
+  const response = await harness.register({
+    name: "Repair Shop Owner",
+    email: "owner@example.com",
+    password,
+    role: "owner",
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 201);
+  assert.equal(body.user.role, "owner");
+  assert.equal(verifyAuthToken(body.token, secret).role, "owner");
+  const userInsert = harness.queries.find(({ sql }) => sql.startsWith("INSERT INTO users"));
+  assert.equal(userInsert.values[4], "owner");
+});
+
+test("registration defaults to customer and does not permit administrator self-assignment", async (t) => {
+  const harness = await createRegistrationHarness();
+  t.after(() => harness.close());
+
+  const standardResponse = await harness.register({
+    name: "HomeFix Customer",
+    email: "customer@example.com",
+    password,
+  });
+  const standardBody = await standardResponse.json();
+  assert.equal(standardResponse.status, 201);
+  assert.equal(standardBody.user.role, "customer");
+
+  const adminResponse = await harness.register({
+    name: "Attempted Admin",
+    email: "admin@example.com",
+    password,
+    role: "admin",
+  });
+  assert.equal(adminResponse.status, 400);
+  assert.equal(harness.queries.filter(({ sql }) => sql.startsWith("INSERT INTO users")).length, 1);
 });

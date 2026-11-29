@@ -48,3 +48,21 @@ test("listing failures are visible instead of returning browser-only booking dat
   t.mock.method(globalThis, "fetch", async () => ({ ok: false, json: async () => ({ message: "Log in to view your repair requests." }) }));
   await assert.rejects(loadRepairRequests(), /Log in/);
 });
+
+test("non-JSON API failures produce a useful message", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => ({
+    ok: false,
+    status: 502,
+    json: async () => { throw new SyntaxError("Unexpected token '<'"); },
+  }));
+  await assert.rejects(loadRepairRequests(), /Could not load repair requests/);
+});
+
+test("successful responses with invalid JSON are reported as invalid API responses", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => ({
+    ok: true,
+    status: 200,
+    json: async () => { throw new SyntaxError("Unexpected end of JSON input"); },
+  }));
+  await assert.rejects(loadRepairRequests(), /server returned an invalid response/);
+});

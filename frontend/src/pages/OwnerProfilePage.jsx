@@ -117,7 +117,6 @@ export default function OwnerProfilePage() {
 
   return <main className="mx-auto max-w-[1200px] px-[18px] py-10">
     <h1 className="text-3xl font-bold">Shop profile</h1>
-    <p className="mt-3 text-sm text-slate-500">Edit the business details customers use to find and contact your shop.</p>
     {error && !shop ? <section role="alert" className="mt-7 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
       <p>{error}</p>
       <p className="mb-0 mt-2">Sign in with the shop owner account linked to this shop. If the shop has not been linked yet, ask an administrator to assign it.</p>

@@ -9,9 +9,7 @@ export default function StepsSection() {
       <div className="mx-auto w-[calc(100%-36px)] max-w-[1200px]">
         <SectionHeading
           centered
-          eyebrow="HOW HOMEFIX WORKS"
           title="Fixed in four simple steps"
-          description="From broken to working again, without hunting through random phone numbers."
         />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-[17px]">
           {steps.map((step, index) => (
@@ -27,8 +25,7 @@ export default function StepsSection() {
         </div>
         <section className="mt-[45px] flex min-h-0 flex-col items-start justify-between gap-[22px] rounded-2xl bg-[#0e2746] px-6 py-[27px] text-white md:mt-[68px] md:min-h-[202px] md:flex-row md:items-center md:gap-7 md:rounded-[20px] md:px-12 md:py-[35px]">
           <div className="max-w-[670px]">
-            <span className="text-xs font-bold tracking-[0.6px] text-[#b5c5d8]">FOR REPAIR SHOPS</span>
-            <h2 className="mb-2 mt-2.5 text-[22px] font-bold tracking-[-0.8px] md:text-[26px]">Own a repair shop? Get found online.</h2>
+            <h2 className="mb-2 mt-0 text-[22px] font-bold tracking-[-0.8px] md:text-[26px]">Own a repair shop? Get found online.</h2>
             <p className="m-0 max-w-[610px] text-sm leading-[1.65] text-[#b1bfd0]">
               List your shop for free and receive repair requests from customers nearby. You only pay an 8% commission on completed jobs.
             </p>

@@ -214,14 +214,6 @@ input:focus-visible {
   outline-offset: 3px;
 }
 
-/* Registration page */
-.account-type {
-  color: #123b66;
-  font-size: 12px;
-  letter-spacing: 1px;
-  margin: 18px 0;
-}
-
 .password-hint {
   color: #64748b;
   font-size: 12px;
@@ -241,7 +233,6 @@ input:focus-visible {
 
 .auth-form-card .terms-checkbox { margin: 0 0 14px; font-size: 13px; }
 .auth-form-card .terms-checkbox input { margin: 2px 4px 0 0; accent-color: #163f6b; }
-.account-type { font-size: 12px; margin: 18px 0; }
 .password-hint { font-size: 12px; margin-top: -8px; margin-bottom: 16px; }
 .auth-divider { margin: 16px 0; }
 .google-button { min-height: 44px; padding: 10px 14px; font-size: 14px; }
@@ -528,7 +519,8 @@ input:focus-visible {
   margin-bottom: 5px;
 }
 
-.auth-form-card form > input {
+.auth-form-card form > input,
+.auth-form-card form > select {
   width: 100%;
   box-sizing: border-box;
   padding: 10px 13px;
@@ -538,7 +530,8 @@ input:focus-visible {
   margin-bottom: 14px;
 }
 
-.auth-form-card form > input:focus {
+.auth-form-card form > input:focus,
+.auth-form-card form > select:focus {
   border-color: #123b66;
   box-shadow: 0 0 0 3px rgba(18, 59, 102, 0.1);
   outline: none;

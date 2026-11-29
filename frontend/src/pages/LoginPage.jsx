@@ -50,7 +50,11 @@ function LoginPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || "Could not log in.");
       try { saveCustomer(result.user); } catch { /* storage unavailable */ }
-      navigate("/#dashboard");
+      navigate(
+        result.user.role === "owner" || result.user.role === "shop_owner"
+          ? "/owner/dashboard"
+          : "/#dashboard",
+      );
     } catch (requestError) {
       setError(requestError.message || "Could not connect to the server. Please try again.");
     } finally {

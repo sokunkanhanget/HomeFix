@@ -15,7 +15,7 @@ export default function HeroSection({
             Home repairs,<br />booked in minutes.
           </h1>
           <p className="mb-[22px] mt-4 max-w-[490px] text-[17px] leading-[1.65] text-[#6a7b91]">
-            Find trusted shops for your AC, fridge, TV and more. Book a time that suits you or get emergency help fast.
+            Find trusted repair shops and book a time that works for you.
           </p>
           <form id="search" className="flex h-[51px] items-center gap-2 rounded-[9px] border-2 border-[#e4e9f0] bg-white p-[5px] shadow-[0_5px_16px_rgb(25_48_78_/_5%)] max-[390px]:h-auto max-[390px]:flex-wrap max-[390px]:p-[7px]" onSubmit={onSearch}>
             <label className="flex min-w-0 flex-[1.2] items-center gap-2 px-2 text-[#56708d] max-[390px]:min-h-[35px] max-[390px]:basis-full">
@@ -30,8 +30,7 @@ export default function HeroSection({
               <Icon name="search" size={14} /> Search
             </button>
           </form>
-          <div className="mt-4 flex flex-wrap justify-between gap-2 text-[13px] text-[#8591a0] max-sm:flex-col">
-            <span><b className="mr-1 text-base text-[#d34b52]">△</b> Something urgent? AC died in the heat, fridge leaking, no power?</span>
+          <div className="mt-4 flex flex-wrap justify-end gap-2 text-[13px] text-[#8591a0]">
             <a className="font-semibold text-[#d24d53] hover:underline" href="/request-repair?priority=emergency">☎ Get emergency help</a>
           </div>
         </div>

@@ -41,6 +41,7 @@ export default function ProfileMenu({ customer }) {
   }
 
   const itemClass = "block w-full px-4 py-2.5 text-left text-sm text-[#102847] hover:bg-[#f0f4f9]";
+  const isShopOwner = customer.role === "owner" || customer.role === "shop_owner";
 
   return (
     <div className="relative" ref={container}>
@@ -65,8 +66,18 @@ export default function ProfileMenu({ customer }) {
             </div>
           </div>
           <Link role="menuitem" to="/my-profile" className={itemClass} onClick={() => setOpen(false)}>My profile</Link>
-          <Link role="menuitem" to="/#dashboard" className={itemClass} onClick={() => setOpen(false)}>My dashboard</Link>
-          <Link role="menuitem" to="/profile" className={itemClass} onClick={() => setOpen(false)}>Edit profile</Link>
+          {isShopOwner ? (
+            <>
+              <Link role="menuitem" to="/owner/dashboard" className={itemClass} onClick={() => setOpen(false)}>Shop dashboard</Link>
+              <Link role="menuitem" to="/owner/profile" className={itemClass} onClick={() => setOpen(false)}>Shop profile</Link>
+              <Link role="menuitem" to="/owner/services" className={itemClass} onClick={() => setOpen(false)}>Shop services</Link>
+            </>
+          ) : (
+            <>
+              <Link role="menuitem" to="/#dashboard" className={itemClass} onClick={() => setOpen(false)}>My dashboard</Link>
+              <Link role="menuitem" to="/profile" className={itemClass} onClick={() => setOpen(false)}>Edit profile</Link>
+            </>
+          )}
           {customer.role === "admin" && <Link role="menuitem" to="/admin/activity" className={itemClass} onClick={() => setOpen(false)}>Activity log</Link>}
           <button role="menuitem" type="button" onClick={logOut} className={`${itemClass} border-t-2 border-[#eef2f7] font-semibold text-[#c9343b]`}>Log out</button>
         </div>

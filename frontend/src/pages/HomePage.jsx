@@ -12,13 +12,22 @@ import { useShops } from "../context/ShopContext.jsx";
 import { serviceNames, supportsService } from "../data/services.js";
 
 export default function HomePage() {
-  const { directory: shops } = useShops();
+  const {
+    serverShops: shops,
+    serverShopsLoading,
+    serverShopsError,
+    refreshPublicShops,
+  } = useShops();
   const [query, setQuery] = useState("");
   const [location, setLocation] = useState("Your location");
   const [searched, setSearched] = useState(false);
   const [selectedShop, setSelectedShop] = useState(null);
 
   const { hash } = useLocation();
+
+  useEffect(() => {
+    refreshPublicShops();
+  }, [refreshPublicShops]);
 
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth" });
@@ -65,11 +74,14 @@ export default function HomePage() {
         query={query}
         location={location}
         searched={searched}
+        loading={serverShopsLoading}
+        error={serverShopsError}
         onShopSelect={setSelectedShop}
         onReset={() => {
           setQuery("");
           setSearched(false);
         }}
+        onRetry={refreshPublicShops}
       />
       <StepsSection />
       <Footer />
