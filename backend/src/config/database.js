@@ -19,11 +19,17 @@ function hostOf(url) {
 const databaseHost = hostOf(databaseUrl);
 const isLocalDatabase = ["localhost", "127.0.0.1", "::1"].includes(databaseHost);
 
+// Hosted PostgreSQL providers (Render, Supabase, Neon) use TLS. Local
+// Docker/PostgreSQL development connections stay plain. DATABASE_SSL=false or
+// =true overrides the automatic choice.
+const sslSetting = (process.env.DATABASE_SSL || "").toLowerCase();
+const useSsl = sslSetting === "true" ? true
+  : sslSetting === "false" ? false
+    : Boolean(databaseUrl) && !isLocalDatabase;
+
 export const pool = new Pool({
   connectionString: databaseUrl,
-  // Hosted PostgreSQL providers (including Supabase) require TLS. Keep local
-  // Docker/PostgreSQL development connections plain.
-  ssl: databaseUrl && !isLocalDatabase ? { rejectUnauthorized: false } : undefined,
+  ssl: useSsl ? { rejectUnauthorized: false } : undefined,
 });
 
 pool.on("error", (error) => {

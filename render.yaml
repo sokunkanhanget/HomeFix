@@ -1,0 +1,31 @@
+# Render Blueprint: creates the HomeFix API (Node web service) and its
+# PostgreSQL database. In Render: New > Blueprint > pick this repository.
+# See docs/deployment.md.
+services:
+  - type: web
+    name: homefix-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    # Pending database migrations are applied automatically when the server starts.
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Random secret that signs login tokens (Render generates it once).
+      - key: AUTH_TOKEN_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: homefix-db
+          property: connectionString
+
+databases:
+  - name: homefix-db
+    plan: free
+    databaseName: homefix
+    user: homefix
