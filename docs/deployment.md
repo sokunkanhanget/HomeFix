@@ -6,7 +6,7 @@
 The website only ever calls `/api/...` on its own address. Vercel forwards those requests to the Render backend. Because of this, the browser sees one site: login cookies work and no CORS setup is needed.
 
 ```
-browser ──> https://<project>.vercel.app ──/api/*──> https://homefix-api.onrender.com
+browser ──> https://<project>.vercel.app ──/api/*──> https://homefix-api-a9ym.onrender.com
                 (React app)                           (Express API) ──> Render PostgreSQL
 ```
 
@@ -29,7 +29,7 @@ Render sets these environment variables automatically. Nothing needs to be typed
 
 ## 2. Point the frontend at the backend
 
-`frontend/vercel.json` forwards `/api/*` to `https://homefix-api.onrender.com`. If Render gave your service a different URL (for example `homefix-api-x1y2.onrender.com`), replace the address in `destination`, then commit and push.
+`frontend/vercel.json` forwards `/api/*` to the Render service, currently `https://homefix-api-a9ym.onrender.com`. If the Render service is ever recreated with a different URL, replace the address in `destination`, then commit and push.
 
 ## 3. Frontend on Vercel
 
