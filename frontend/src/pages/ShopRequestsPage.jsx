@@ -105,7 +105,6 @@ export default function ShopRequestsPage() {
         <div className="mx-auto max-w-[1100px]">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="mb-2 text-[11px] font-bold tracking-[.12em] text-[#315b82]">FOR REPAIR PROVIDERS</p>
               <h1 className="m-0 text-[30px] font-bold tracking-[-1px] md:text-[36px]">Assigned Repair Requests</h1>
               <p className="mb-0 mt-2 text-sm text-[#64758b]">Review customer details, appliance problems and service locations.</p>
             </div>

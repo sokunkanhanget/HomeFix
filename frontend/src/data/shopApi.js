@@ -9,8 +9,6 @@ export function toShopView(shop) {
     ...shop,
     id: String(shop.id),
     image: shop.imageUrl || "",
-    rating: 0,
-    reviews: 0,
     phone: shop.phone || "",
     location: shop.location || shop.address || "",
     category: categories[0] || "Home Repair",

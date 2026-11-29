@@ -1,16 +1,18 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Logo from "../components/Logo.jsx";
 import { saveCustomer } from "../data/customerAccount.js";
 
 function RegisterPage() {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
     password: "",
     confirmPassword: "",
+    role: "customer",
   });
 
   const [agreeTerms, setAgreeTerms] = useState(false);
@@ -29,7 +31,7 @@ function RegisterPage() {
     e.preventDefault();
     setMessage("");
 
-    const { name, email, phone, password, confirmPassword } = formData;
+    const { name, email, phone, password, confirmPassword, role } = formData;
 
     if (!name.trim() || !email.trim() || !password || !confirmPassword) {
       setMessage("Please fill in all required fields.");
@@ -67,14 +69,13 @@ function RegisterPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ name, email, phone, password }),
+        body: JSON.stringify({ name, email, phone, password, role }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || "Could not create your account.");
 
       try { saveCustomer(result.user); } catch { /* storage unavailable */ }
-      setMessage(result.message || "Your account has been created.");
-      setMessageType("success");
+      navigate(result.user.role === "owner" ? "/shop-register" : "/#dashboard", { replace: true });
     } catch (error) {
       setMessage(error.message || "Could not connect to the server. Please try again.");
       setMessageType("error");
@@ -105,8 +106,9 @@ function RegisterPage() {
           <h1>A little less worry. A home that works.</h1>
 
           <p>
-            Create your customer account to book trusted repair shops
-            and keep every request in one place.
+            {formData.role === "owner"
+              ? "Create a shop owner account to register your repair business."
+              : "Create your customer account to book trusted repair shops and keep every request in one place."}
           </p>
 
           <div className="auth-testimonial">
@@ -128,8 +130,6 @@ function RegisterPage() {
             <p className="auth-subtitle">
               Already have an account? <Link to="/login">Log in</Link>
             </p>
-
-            <h4 className="account-type">CUSTOMER ACCOUNT</h4>
 
             {message && (
               <div className={`auth-message ${messageType}`} role="alert">
@@ -167,6 +167,12 @@ function RegisterPage() {
                 value={formData.phone}
                 onChange={handleChange}
               />
+
+              <label htmlFor="role">Account type</label>
+              <select id="role" name="role" value={formData.role} onChange={handleChange}>
+                <option value="customer">Customer</option>
+                <option value="owner">Repair shop owner</option>
+              </select>
 
               <label htmlFor="password">Password</label>
               <input

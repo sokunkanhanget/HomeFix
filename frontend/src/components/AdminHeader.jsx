@@ -5,7 +5,6 @@ const links = [
   ["/admin/shops", "Shop registrations"],
   ["/admin/users", "Users"],
   ["/admin/activity", "Activity log"],
-  ["/", "Customer site"],
 ];
 
 // Shared header for the administrator pages.

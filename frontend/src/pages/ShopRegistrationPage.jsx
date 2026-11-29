@@ -49,8 +49,7 @@ export default function ShopRegistrationPage() {
 
   return <div className="min-h-screen bg-white text-[#102847]"><Header />
     <main className="mx-auto max-w-[880px] px-[18px] py-10 md:py-14">
-      <Link to="/" className="text-sm font-semibold text-[#315b82] hover:underline">← Home</Link>
-      <div className="mt-5"><p className="m-0 text-xs font-bold tracking-[.12em] text-[#315b82]">HOMEFIX PARTNERS</p><h1 className="mb-0 mt-2 text-3xl font-bold">Register your repair shop</h1><p className="mb-0 mt-3 text-sm leading-6 text-slate-600">Submit your shop details for review. Approved shops are listed for customers to discover.</p></div>
+      <div><h1 className="m-0 text-3xl font-bold">Register your repair shop</h1><p className="mb-0 mt-3 text-sm leading-6 text-slate-600">Submit your shop details for review. Approved shops are listed for customers to discover.</p></div>
       {!customer
         ? <p className="mt-7 rounded-xl border border-[#d6dfea] bg-[#f5f8fb] p-5 text-sm">Log in with your shop owner account to submit a registration. <Link className="font-semibold text-[#315b82] underline" to="/login">Log in</Link></p>
         : customer.role !== "owner"
@@ -63,7 +62,7 @@ export default function ShopRegistrationPage() {
           <label className="text-sm font-semibold">Business name<input name="name" required maxLength={120} className={inputClass} placeholder="Your registered business name" /></label>
           <label className="text-sm font-semibold">Main service category<select name="category" required defaultValue="" className={inputClass}><option value="" disabled>Select a category</option>{serviceNames.map((name) => <option key={name}>{name}</option>)}</select></label>
           <label className="text-sm font-semibold sm:col-span-2">Physical address<input name="address" required minLength={8} maxLength={240} className={inputClass} placeholder="Street or building, district, city" /></label>
-          <label className="text-sm font-semibold">Direct phone number<input name="phone" type="tel" required inputMode="tel" pattern={String.raw`(?:\+855[\s-]?)?(?:0)?[1-9][0-9\s()-]{7,12}`} title="Enter a valid Cambodian contact number" className={inputClass} placeholder="012 345 678" /></label>
+          <label className="text-sm font-semibold">Direct phone number<input name="phone" type="tel" required inputMode="tel" pattern={String.raw`(?:\+855[\s\-]?)?(?:0)?[1-9][0-9\s\(\)\-]{7,12}`} title="Enter a valid Cambodian contact number" className={inputClass} placeholder="012 345 678" /></label>
           <label className="text-sm font-semibold">Business email<input name="email" type="email" required maxLength={254} className={inputClass} placeholder="you@example.com" /></label>
           <label className="text-sm font-semibold">Operating hours<input name="operatingHours" required maxLength={120} className={inputClass} placeholder="Mon–Sat 8:00–18:00" /></label>
           <label className="text-sm font-semibold">Service type<select name="serviceType" className={inputClass}><option>Home service</option><option>In-shop repair</option><option>Home service and in-shop repair</option></select></label>

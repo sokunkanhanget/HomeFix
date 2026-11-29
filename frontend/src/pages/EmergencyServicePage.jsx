@@ -195,23 +195,19 @@ export default function EmergencyServicePage() {
         <section className="bg-[#153b64] text-white">
           <div className="mx-auto grid min-h-[390px] w-[calc(100%-36px)] max-w-[1200px] items-center gap-8 py-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:py-12">
             <div className="max-w-[540px]">
-              <span className="inline-flex items-center gap-2 rounded-full border-2 border-white/20 bg-[#4e6680] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[.04em]">
-                <Icon name="alert" size={13} /> Emergency repair requests
-              </span>
-              <h1 className="mb-4 mt-6 text-[38px] font-extrabold leading-[1.08] tracking-[-1.7px] md:text-[43px]">
+              <h1 className="mb-4 mt-0 text-[38px] font-extrabold leading-[1.08] tracking-[-1.7px] md:text-[43px]">
                 Something broke?<br />Request urgent repair help.
               </h1>
               <p className="max-w-[540px] text-[15px] leading-[1.75] text-[#cbd7e5]">
-                Send an urgent request to a shop that offers emergency services. Immediate service and availability are not guaranteed. The shop must confirm whether and when it can help.
+                Emergency requests depend on shop acceptance and availability.
               </p>
             </div>
 
             <form id="emergency-request-form" className="rounded-[18px] bg-white p-5 text-navy shadow-[0_18px_40px_rgba(6,24,48,.18)] md:p-6" onSubmit={submitRequest}>
               <h2 className="m-0 text-[16px] font-bold">Quick emergency request</h2>
-              <p className="mb-4 mt-1 text-[11px] text-[#718198]">Response time depends on the shop. Immediate service and availability are not guaranteed.</p>
               {submitted && (
                 <p className="mb-3 rounded-lg bg-[#e7f5ed] px-3 py-2 text-[12px] font-semibold text-[#24744f]" role="status">
-                  Emergency request submitted. The shop must review and accept it. Immediate service and availability are not guaranteed.
+                  Request submitted. The shop must review and accept it.
                 </p>
               )}
               {error && (
@@ -273,7 +269,6 @@ export default function EmergencyServicePage() {
 
         <section className="bg-white py-10 md:py-12">
           <div className="mx-auto w-[calc(100%-36px)] max-w-[1200px]">
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#315b82]">We can help with</p>
             <h2 className="m-0 text-[26px] font-bold tracking-[-1px]">Common home emergencies</h2>
             <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
               {emergencyTypes.map((item) => (
@@ -293,7 +288,6 @@ export default function EmergencyServicePage() {
           <div className="mx-auto w-[calc(100%-36px)] max-w-[1200px]">
             <div className="mb-6 flex items-end justify-between gap-4">
               <div>
-                <p className="mb-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#315b82]">Subject to availability</p>
                 <h2 className="m-0 text-[26px] font-bold tracking-[-1px]">Shops offering emergency visits</h2>
               </div>
               <a className="inline-flex min-h-10 items-center gap-2 rounded-lg border-2 border-[#315b82] px-4 text-[12px] font-semibold bg-[#315b82] text-white hover:bg-[#244b70]" href="/repair-shops">

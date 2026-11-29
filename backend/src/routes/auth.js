@@ -113,9 +113,13 @@ export function createAuthRouter(database = pool) {
     const email = normalizeEmail(request.body?.email);
     const phone = typeof request.body?.phone === "string" ? request.body.phone.trim() : "";
     const password = typeof request.body?.password === "string" ? request.body.password : "";
+    const role = request.body?.role === undefined ? "customer" : request.body.role;
 
     if (!name || !email || !password) {
       return response.status(400).json({ message: "Name, email, and password are required." });
+    }
+    if (!["customer", "owner"].includes(role)) {
+      return response.status(400).json({ message: "Account type must be customer or shop owner." });
     }
     if (name.length > 120 || email.length > 254 || phone.length > 40) {
       return response.status(400).json({ message: "One or more fields are too long." });
@@ -130,10 +134,10 @@ export function createAuthRouter(database = pool) {
     try {
       const passwordHash = await hashPassword(password);
       const result = await database.query(
-        `INSERT INTO users (name, email, phone, password_hash)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO users (name, email, phone, password_hash, role)
+         VALUES ($1, $2, $3, $4, $5)
          RETURNING id, name, email, phone, role`,
-        [name, email, phone || null, passwordHash],
+        [name, email, phone || null, passwordHash, role],
       );
       const user = result.rows[0];
       const token = await createSession(database, user.id, user.role, response);

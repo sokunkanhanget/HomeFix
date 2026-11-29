@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Footer from "../components/Footer.jsx";
 import Header from "../components/Header.jsx";
@@ -24,21 +24,27 @@ const districts = [
   "Mean Chey",
 ];
 const initialFilters = {
-  categories: ["Air Conditioner"],
-  district: "Toul Kork",
-  service: "Home service",
-  rating: "4.5 & up",
+  categories: [],
+  district: "All areas",
+  service: "Any",
 };
 
 export default function RepairShopsPage() {
-  const { publicShops: repairShops } = useShops();
-  const [query, setQuery] = useState("Air conditioner");
-  const [locationQuery, setLocationQuery] = useState("Toul Kork, Phnom Penh");
+  const {
+    serverShops: repairShops,
+    serverShopsLoading,
+    serverShopsError,
+    refreshPublicShops,
+  } = useShops();
+  const [query, setQuery] = useState("");
+  const [locationQuery, setLocationQuery] = useState("");
   const [filters, setFilters] = useState(initialFilters);
-  const [showDefaultTags, setShowDefaultTags] = useState(true);
   const [applied, setApplied] = useState(false);
   const [sort, setSort] = useState("relevance");
-  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    refreshPublicShops();
+  }, [refreshPublicShops]);
 
   const visibleShops = useMemo(() => {
     const matches = repairShops.filter((shop) => {
@@ -56,36 +62,29 @@ export default function RepairShopsPage() {
         filters.district === "All areas" || shop.location.startsWith(filters.district);
       const matchesService =
         filters.service === "Any" || shop.serviceType === filters.service;
-      const minimumRating = filters.rating === "4.5 & up" ? 4.5 : filters.rating === "4.0 & up" ? 4 : 0;
       return (
         matchesQuery &&
         matchesLocation &&
         matchesCategory &&
         matchesDistrict &&
-        matchesService &&
-        shop.rating >= minimumRating
+        matchesService
       );
     });
 
     return [...matches].sort((a, b) => {
-      if (sort === "rating-high") return b.rating - a.rating;
-      if (sort === "rating-low") return a.rating - b.rating;
       if (sort === "name") return a.name.localeCompare(b.name);
       return 0;
     });
-  }, [applied, filters, locationQuery, query, sort]);
+  }, [applied, filters, locationQuery, query, repairShops, sort]);
 
   const activeFilters = [
     ...filters.categories,
     ...(filters.district !== "All areas" ? [filters.district] : []),
     ...(filters.service !== "Any" ? [filters.service] : []),
-    ...(filters.rating !== "Any rating" ? [filters.rating] : []),
   ];
 
   function updateFilters(field, value) {
     setFilters((current) => ({ ...current, [field]: value }));
-    setShowDefaultTags(false);
-    setPage(1);
   }
 
   function toggleCategory(category) {
@@ -101,16 +100,13 @@ export default function RepairShopsPage() {
   function applyFilters(event) {
     event?.preventDefault();
     setApplied(true);
-    setPage(1);
   }
 
   function clearFilters() {
-    setFilters({ categories: [], district: "All areas", service: "Any", rating: "Any rating" });
+    setFilters(initialFilters);
     setQuery("");
     setLocationQuery("");
-    setShowDefaultTags(false);
     setApplied(false);
-    setPage(1);
   }
 
   return (
@@ -119,11 +115,8 @@ export default function RepairShopsPage() {
       <section className="repair-directory-search bg-[#f0f4f9]">
         <div className="mx-auto w-[calc(100%-36px)] max-w-[1200px] py-7 md:py-8">
           <h1 className="m-0 text-[30px] font-bold leading-tight tracking-[-1.1px] text-[#102847] md:text-[36px]">Find Repair Shops Near You</h1>
-          <p className="mb-5 mt-2 text-[14px] text-[#64748b]">
-            Search by shop name or appliance, then filter by area, service type and rating.
-          </p>
           <form
-            className="flex min-h-[52px] flex-wrap items-center rounded-[12px] bg-white p-1.5 shadow-[0_3px_10px_rgba(16,40,71,.08)]"
+            className="mt-4 flex min-h-[52px] flex-wrap items-center rounded-[12px] bg-white p-1.5 shadow-[0_3px_10px_rgba(16,40,71,.08)]"
             onSubmit={applyFilters}
           >
             <label className="flex min-h-[40px] min-w-[180px] flex-1 items-center gap-2 px-3 text-[#234d75]">
@@ -218,23 +211,6 @@ export default function RepairShopsPage() {
             </div>
           </fieldset>
 
-          <fieldset className="py-3">
-            <legend className="mb-2 text-[12px] font-bold">Rating</legend>
-            <div className="grid gap-2">
-              {["4.5 & up", "4.0 & up", "Any rating"].map((rating) => (
-                <label className="flex cursor-pointer items-center gap-2 text-[12px] text-[#52657b]" key={rating}>
-                  <input
-                    checked={filters.rating === rating}
-                    className="size-[14px] accent-[#163f6b]"
-                    name="rating"
-                    onChange={() => updateFilters("rating", rating)}
-                    type="radio"
-                  />
-                  {rating}
-                </label>
-              ))}
-            </div>
-          </fieldset>
           <button
             className="min-h-[36px] w-full rounded-lg bg-blue text-[12px] font-semibold text-white transition hover:bg-[#0c2e53]"
             onClick={applyFilters}
@@ -248,10 +224,10 @@ export default function RepairShopsPage() {
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="m-0 text-[13px] font-semibold text-[#263e58]">
-                Showing {visibleShops.length} of {applied ? visibleShops.length : 48} shops
+                Showing {visibleShops.length} of {repairShops.length} shops
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {(applied ? activeFilters : showDefaultTags ? ["Air Conditioner", "Toul Kork", "Home service", "4.5 & up"] : []).map((filter) => (
+                {(applied ? activeFilters : []).map((filter) => (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#e7eef6] px-2.5 py-1 text-[11px] font-medium text-[#315b82]" key={filter}>
                     {filter}
                     <button
@@ -261,7 +237,6 @@ export default function RepairShopsPage() {
                         if (filters.categories.includes(filter)) toggleCategory(filter);
                         else if (filter === filters.district) updateFilters("district", "All areas");
                         else if (filter === filters.service) updateFilters("service", "Any");
-                        else if (filter === filters.rating) updateFilters("rating", "Any rating");
                         setApplied(true);
                       }}
                       type="button"
@@ -281,14 +256,21 @@ export default function RepairShopsPage() {
                 value={sort}
               >
                 <option value="relevance">Relevance</option>
-                <option value="rating-high">Highest rated</option>
-                <option value="rating-low">Lowest rated</option>
                 <option value="name">Name</option>
               </select>
             </label>
           </div>
 
-          {visibleShops.length > 0 ? (
+          {serverShopsLoading ? (
+            <p role="status" className="rounded-xl border-2 border-[#d6dfea] bg-white p-8 text-center text-sm text-[#64758b]">
+              Loading approved repair shops…
+            </p>
+          ) : serverShopsError ? (
+            <div role="alert" className="rounded-xl border-2 border-red-200 bg-white p-8 text-center text-sm text-red-800">
+              <p>{serverShopsError}</p>
+              <button className="font-semibold underline" onClick={refreshPublicShops} type="button">Try again</button>
+            </div>
+          ) : visibleShops.length > 0 ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {visibleShops.map((shop) => (
                 <DirectoryShopCard key={shop.id} shop={shop} />
@@ -297,40 +279,22 @@ export default function RepairShopsPage() {
           ) : (
             <div className="rounded-xl border-2 border-[#d6dfea] bg-white px-5 py-12 text-center">
               <span className="mx-auto grid size-10 place-items-center rounded-full bg-[#e7eef6] text-[#315b82]"><Icon name="search" size={20} /></span>
-              <h2 className="mb-2 mt-4 text-base font-bold">No repair shops found</h2>
-              <p className="m-0 text-sm text-[#718198]">Try changing your search or clearing some filters.</p>
-              <button className="mt-4 text-sm font-semibold text-[#315b82] hover:underline" onClick={clearFilters} type="button">Clear filters</button>
+              <h2 className="mb-2 mt-4 text-base font-bold">
+                {repairShops.length ? "No repair shops found" : "No approved repair shops yet"}
+              </h2>
+              <p className="m-0 text-sm text-[#718198]">
+                {repairShops.length
+                  ? "Try changing your search or clearing some filters."
+                  : "Shops appear here after an administrator approves their registration."}
+              </p>
+              {repairShops.length > 0 && (
+                <button className="mt-4 text-sm font-semibold text-[#315b82] hover:underline" onClick={clearFilters} type="button">
+                  Clear filters
+                </button>
+              )}
             </div>
           )}
 
-          {!applied && (
-            <nav aria-label="Shop pages" className="mt-7 flex items-center justify-center gap-2 text-[12px]">
-              <button className="px-2 py-2 text-[#163f6b] hover:underline" onClick={() => setPage((current) => Math.max(1, current - 1))} type="button">Previous</button>
-              {[1, 2, 3].map((number) => (
-                <button
-                  aria-current={page === number ? "page" : undefined}
-                  className={`grid size-8 place-items-center rounded-md border-2 ${page === number ? "border-blue bg-blue font-semibold text-white" : "border-[#d6dfea] bg-white text-[#315b82] hover:bg-[#f0f4f8]"}`}
-                  key={number}
-                  onClick={() => setPage(number)}
-                  type="button"
-                >
-                  {number}
-                </button>
-              ))}
-              <span className="px-1 text-[#60748a]">…</span>
-              <button
-                aria-current={page === 8 ? "page" : undefined}
-                className={`grid size-8 place-items-center rounded-md border-2 ${page === 8 ? "border-blue bg-blue font-semibold text-white" : "border-[#d6dfea] bg-white text-[#315b82] hover:bg-[#f0f4f8]"}`}
-                onClick={() => setPage(8)}
-                type="button"
-              >
-                8
-              </button>
-              <button className="flex items-center gap-1 px-2 py-2 text-[#163f6b] hover:underline" onClick={() => setPage((current) => Math.min(8, current + 1))} type="button">
-                Next
-              </button>
-            </nav>
-          )}
         </section>
       </main>
       <Footer />
@@ -358,19 +322,13 @@ function DirectoryShopCard({ shop }) {
       <div className="flex min-h-[184px] flex-1 flex-col p-3">
         <div className="flex items-start justify-between gap-1.5">
           <h3 className="m-0 text-[13px] font-bold leading-[1.4] text-[#203851]">{shop.name}</h3>
-          <span className="inline-flex shrink-0 items-center gap-0.5 pt-0.5 text-[10px] font-semibold text-[#354b63]">
-            <Icon name="star" size={10} className="fill-[#efa83d] text-[#efa83d]" />
-            {shop.rating.toFixed(1)} <small className="font-normal text-[#8995a2]">({shop.reviews})</small>
-          </span>
+          <span className="shrink-0 pt-0.5 text-[10px] font-normal text-[#8995a2]">No reviews yet</span>
         </div>
         <p className="my-1.5 line-clamp-2 min-h-[31px] text-[10px] leading-[1.5] text-[#748498]">{shop.description}</p>
         <div className="mb-1.5 flex flex-wrap gap-1">
           {shop.services.map((service) => (
             <span className="rounded-full bg-[#e7eef6] px-1.5 py-0.5 text-[9px] font-medium text-[#456b8c]" key={service}>{service}</span>
           ))}
-          {shop.services.length < 3 && (
-            <span className="rounded-full bg-[#e7eef6] px-1.5 py-0.5 text-[9px] font-medium text-[#456b8c]">+1</span>
-          )}
         </div>
         <div className="mt-auto grid gap-1 text-[10px] leading-[1.4] text-[#738295]">
           <span className="flex items-center gap-1"><Icon name="pin" size={11} /> {shop.location}</span>

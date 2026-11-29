@@ -20,9 +20,8 @@ export default function ShopCard({ shop, onDetails }) {
       <div className="flex min-h-[215px] flex-col p-[14px] md:px-4">
         <div className="flex flex-col gap-1.5 md:flex-row md:items-start md:justify-between md:gap-2">
           <h3 className="m-0 text-[15px] font-bold text-[#203851]">{shop.name}</h3>
-          <span className="inline-flex items-center gap-[3px] text-[13px] font-bold text-[#30455d]">
-            <Icon name="star" size={12} className="fill-[#efa83d] text-[#efa83d]" />
-            {shop.rating} <small className="text-xs font-normal text-[#8995a2]">({shop.reviews})</small>
+          <span className="text-xs font-normal text-[#8995a2]">
+            {shop.reviews > 0 ? `${shop.rating} · ${shop.reviews} reviews` : "No reviews yet"}
           </span>
         </div>
         <p className="my-2 min-h-[35px] text-[13px] leading-[1.55] text-[#7b8998]">{shop.description}</p>
@@ -33,12 +32,14 @@ export default function ShopCard({ shop, onDetails }) {
         </div>
         <div className="mt-1 flex items-center gap-1 text-[13px] text-[#738295]"><Icon name="pin" size={13} /> {shop.location}</div>
         {shop.phone && <a className="mt-1 flex items-center gap-1 text-[13px] text-[#738295] hover:text-[#244b70] hover:underline" href={`tel:${shop.phone.replace(/[\s()-]/g, "")}`}><Icon name="phone" size={13} /> {shop.phone}</a>}
-        <button
-          className="mt-auto inline-flex min-h-10 w-full items-center justify-center rounded-lg border-2 border-[#244b70] text-[13px] font-semibold transition bg-[#244b70] text-white hover:bg-[#163f6b]"
-          onClick={() => onDetails(shop)}
-        >
-          View Details
-        </button>
+        <div className="mt-auto pt-4">
+          <button
+            className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border-2 border-[#244b70] text-[13px] font-semibold transition bg-[#244b70] text-white hover:bg-[#163f6b]"
+            onClick={() => onDetails(shop)}
+          >
+            View Details
+          </button>
+        </div>
       </div>
     </article>
   );

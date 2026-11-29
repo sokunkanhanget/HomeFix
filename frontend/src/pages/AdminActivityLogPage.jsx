@@ -65,8 +65,7 @@ export default function AdminActivityLogPage() {
   return <div className="min-h-screen bg-[#f0f4f9] text-[#102847]">
     <AdminHeader />
     <main className="mx-auto max-w-[1200px] px-[18px] py-8 md:py-10">
-      <p className="m-0 text-xs font-bold tracking-[.12em] text-[#315b82]">PLATFORM MANAGEMENT</p>
-      <h1 className="mb-0 mt-2 text-3xl font-bold">Activity log</h1>
+      <h1 className="mb-0 text-3xl font-bold">Activity log</h1>
       <p className="mb-0 mt-2 text-sm text-slate-600">A read-only record of registrations, shop reviews, account changes, bookings and emergency requests, newest first.</p>
 
       <section className="mt-6 flex flex-wrap items-end gap-3 rounded-2xl border border-[#d6dfea] bg-white p-4">

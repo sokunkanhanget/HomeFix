@@ -25,7 +25,7 @@ export default function OwnerRequestsPage() {
   }
 
   return <main className="mx-auto max-w-[1200px] px-[18px] py-10">
-    <h1 className="text-3xl font-bold">Booking requests</h1><p className="mt-3 text-sm text-slate-500">Review customer bookings and repair activity for your shop.</p>
+    <h1 className="text-3xl font-bold">Booking requests</h1>
     <div aria-label="Filter requests by status" className="my-6 flex flex-wrap gap-2">{["All", ...filters].map((status) => <button key={status} type="button" aria-pressed={selected === status} onClick={() => setParams(status === "All" ? {} : { status })} className={`rounded-full border px-4 py-2 text-sm font-semibold ${selected === status ? "border-blue bg-blue text-white" : "border-[#d6dfea] bg-white text-slate-600 hover:bg-pale"}`}>{status}</button>)}</div>
     {feedback && <p role={feedback.error ? "alert" : "status"} className={`mb-5 rounded-lg border p-4 text-sm ${feedback.error ? "border-red-200 bg-red-50 text-red-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>{feedback.message}</p>}
     <section aria-label={`${selected} booking requests`} className="overflow-hidden rounded-2xl border border-[#d6dfea] bg-white">

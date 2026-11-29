@@ -1,6 +1,9 @@
 ﻿async function readResponse(response) {
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.message || "Could not load repair requests. Please try again.");
+  const result = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(result?.message || "Could not load repair requests. Please try again.");
+  if (!result || typeof result !== "object") {
+    throw new Error("The server returned an invalid response. Please try again.");
+  }
   return result;
 }
 

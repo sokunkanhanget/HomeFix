@@ -10,9 +10,7 @@ export default function CategorySection({ onSelectCategory }) {
     <section className="bg-white py-[74px] max-sm:py-[52px]" id="categories">
       <div className="mx-auto w-[calc(100%-36px)] max-w-[1200px]">
         <SectionHeading
-          eyebrow="CATEGORIES"
           title="Popular repair categories"
-          description="Pick what needs fixing and we’ll show shops that handle it."
           action={
             <button
               className="inline-flex shrink-0 items-center gap-1.5 py-2 text-sm font-semibold text-[#315b82] hover:text-navy"

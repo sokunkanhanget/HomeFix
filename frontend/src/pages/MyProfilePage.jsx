@@ -56,7 +56,6 @@ export default function MyProfilePage() {
   return <div className="min-h-screen bg-[#f0f4f9] text-[#102847]"><Header />
     <section className="bg-white px-[18px] py-8 md:py-10"><div className="mx-auto max-w-[720px]">
       <h1 className="m-0 text-[30px] font-bold tracking-[-1px] md:text-[36px]">My profile</h1>
-      <p className="mb-0 mt-2 text-sm text-[#64758b]">Your account details on HomeFix.</p>
     </div></section>
 
     <main className="mx-auto max-w-[720px] px-[18px] py-7 md:py-9">
